@@ -288,26 +288,43 @@
       ctx.fillStyle = bands[i];
       ctx.fillRect(0, 64 + i * 59, W, 60);
     }
-    /* low sun / moon disc on the horizon, dead centre */
+    // Sun halo centred on the horizon line.
+    var sunCx = 640;
+    var sunCy = 300;
+    var haloRadius = 104;
     ctx.save();
     ctx.globalAlpha = 0.35;
-    circ(ctx, 640, 300, 104, '#ffd98a');
+    circ(ctx, sunCx, sunCy, haloRadius, '#ffd98a');
     ctx.restore();
-    circ(ctx, 640, 300, 72, '#ffdf9e');
-    circ(ctx, 640, 300, 72, 'rgba(242,178,99,0.35)');
-    /* far hills, two big silhouettes */
-    poly(ctx, [[0, 300], [0, 238], [190, 196], [420, 252], [560, 300]], '#14505c');
-    poly(ctx, [[1280, 300], [1280, 226], [1060, 188], [850, 248], [720, 300]], '#14505c');
-    poly(ctx, [[0, 318], [0, 282], [260, 244], [520, 300], [640, 318]], '#0d4653');
-    poly(ctx, [[1280, 318], [1280, 276], [1010, 240], [760, 300], [640, 318]], '#0d4653');
-    /* river with perspective, three wide light ribbons */
+    var discRadius = 72;
+    circ(ctx, sunCx, sunCy, discRadius, '#ffdf9e');
+    circ(ctx, sunCx, sunCy, discRadius, 'rgba(242,178,99,0.35)');
+    // Distant ridge silhouettes flanking the centre.
+    var hillFarTone = '#14505c';
+    var ridgeBaseY = 300;
+    poly(ctx, [[0, ridgeBaseY], [0, 238], [190, 196], [420, 252], [560, ridgeBaseY]], hillFarTone);
+    poly(ctx, [[1280, ridgeBaseY], [1280, 226], [1060, 188], [850, 248], [720, ridgeBaseY]], hillFarTone);
+    var hillNearTone = '#0d4653';
+    var nearBaseY = 318;
+    poly(ctx, [[0, nearBaseY], [0, 282], [260, 244], [520, ridgeBaseY], [640, nearBaseY]], hillNearTone);
+    poly(ctx, [[1280, nearBaseY], [1280, 276], [1010, 240], [760, ridgeBaseY], [640, nearBaseY]], hillNearTone);
+    // River surface below the horizon, with light ribbons over it.
+    var riverTopY = 430;
+    var riverHeight = 334;
     ctx.fillStyle = port.water;
-    ctx.fillRect(0, 430, W, 334);
-    poly(ctx, [[0, 430], [1280, 430], [1280, 470], [0, 470]], 'rgba(255,223,158,0.28)');
-    poly(ctx, [[470, 430], [810, 430], [980, 764], [300, 764]], 'rgba(255,223,158,0.2)');
-    poly(ctx, [[560, 430], [720, 430], [800, 764], [480, 764]], 'rgba(255,244,220,0.22)');
-    poly(ctx, [[0, 640], [360, 640], [240, 764], [0, 764]], 'rgba(255,255,255,0.08)');
-    poly(ctx, [[1280, 640], [920, 640], [1040, 764], [1280, 764]], 'rgba(255,255,255,0.08)');
+    ctx.fillRect(0, riverTopY, W, riverHeight);
+    var horizonGlow = 'rgba(255,223,158,0.28)';
+    var glowBandBottomY = 470;
+    poly(ctx, [[0, riverTopY], [1280, riverTopY], [1280, glowBandBottomY], [0, glowBandBottomY]], horizonGlow);
+    var ribbonTone = 'rgba(255,223,158,0.2)';
+    var riverBottomY = 764;
+    poly(ctx, [[470, riverTopY], [810, riverTopY], [980, riverBottomY], [300, riverBottomY]], ribbonTone);
+    var centreGlow = 'rgba(255,244,220,0.22)';
+    poly(ctx, [[560, riverTopY], [720, riverTopY], [800, riverBottomY], [480, riverBottomY]], centreGlow);
+    var sideSheen = 'rgba(255,255,255,0.08)';
+    var sheenTopY = 640;
+    poly(ctx, [[0, sheenTopY], [360, sheenTopY], [240, riverBottomY], [0, riverBottomY]], sideSheen);
+    poly(ctx, [[1280, sheenTopY], [920, sheenTopY], [1040, riverBottomY], [1280, riverBottomY]], sideSheen);
   }
 
   function paddleWheel(ctx, cx, cy) {
@@ -392,20 +409,31 @@
   /* ---------- captains ---------- */
 
   function drawCaptain(ctx, cx, player, name) {
-    var dir = player ? 1 : -1;
-    var coat = player ? TEAL : BURGUNDY;
-    var coatDark = player ? TEAL_DARK : '#5c1f2d';
-    var skin = player ? '#f2b98a' : '#d98e63';
-    /* tapered body, shoulders at y398 down to y596 */
-    poly(ctx, [[cx - 96, 596], [cx - 78, 398], [cx + 78, 398], [cx + 96, 596]], coat);
+    var inward = player ? 1 : -1;
+    var dir = inward;
+    var coatTone = player ? TEAL : BURGUNDY;
+    var coat = coatTone;
+    var coatShade = player ? TEAL_DARK : '#5c1f2d';
+    var coatDark = coatShade;
+    var skinTone = player ? '#f2b98a' : '#d98e63';
+    var skin = skinTone;
+    // Coat trapezoid: narrow shoulders widening to the hem.
+    var shoulderHalf = 78;
+    var hemHalf = 96;
+    var shoulderY = 398;
+    var hemY = 596;
+    poly(ctx, [[cx - hemHalf, hemY], [cx - shoulderHalf, shoulderY], [cx + shoulderHalf, shoulderY], [cx + hemHalf, hemY]], coatTone);
     poly(ctx, [[cx - 78, 398], [cx, 470], [cx + 78, 398], [cx + 40, 398],
       [cx, 438], [cx - 40, 398]], CREAM);
     seg(ctx, cx, 470, cx, 596, coatDark, 8);
     circ(ctx, cx, 505, 9, GOLD);
     circ(ctx, cx, 545, 9, GOLD);
     /* thick arm reaching in to the table, big hand holding a tilted card */
-    var handX = cx + dir * 168;
-    var handY = 500;
+    var palmReach = 168;
+    var palmX = cx + inward * palmReach;
+    var palmY = 500;
+    var handX = palmX;
+    var handY = palmY;
     seg(ctx, cx + dir * 66, 430, handX, handY, coat, 44);
     seg(ctx, cx + dir * 66, 430, handX, handY, coatDark, 8);
     var heldCard = { suit: player ? 'anchor' : 'ember', value: player ? 8 : 9, cost: 1, kind: '' };
@@ -455,9 +483,12 @@
       circ(ctx, cx + 21, 340, 6, INK);
       seg(ctx, cx - 16, 374, cx + 16, 374, '#f2b98a', 6);
     }
-    /* name pill */
-    pill(ctx, cx, 598, 252, 40, INK, GOLD);
-    txt(ctx, clip(name, 22), cx, 599, 20, CREAM, 'center', 800);
+    // Label plate beneath the figure.
+    var plateY = 598;
+    var plateW = 252;
+    var plateH = 40;
+    pill(ctx, cx, plateY, plateW, plateH, INK, GOLD);
+    txt(ctx, clip(name, 22), cx, plateY + 1, 20, CREAM, 'center', 800);
   }
 
   /* ---------- chrome: banner, footer, panels ---------- */
