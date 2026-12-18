@@ -305,7 +305,7 @@
     ctx.restore();
   }
 
-  function drawCaptain(ctx, cx, label, rival, scale) {
+  function drawCaptainRaw(ctx, cx, label, rival, scale) {
     scale = scale || 1;
     var headCy = 346, headR = 46 * scale;
     var coat = rival ? '#7a2436' : '#17707c';
@@ -651,7 +651,7 @@
     }).filter(Boolean).join(' ');
   }
   function signed(n) { return (n > 0 ? '+' : '') + n; }
-  function previewLines(state, type, sel, card) {
+  function previewLinesRaw(state, type, sel, card) {
     var res = tryPreview(state, type, sel, card);
     var value = cardValue(card), cost = cardCost(card);
     if (res && res.state) {
@@ -758,7 +758,7 @@
   }
 
   /* ---------- atlas ---------- */
-  function drawAtlas(ctx, state) {
+  function drawAtlasRaw(ctx, state) {
     background(ctx, false);
     banner(ctx);
     text(ctx, 'THE RIVER ATLAS', 640, 130, 56, CREAM);
@@ -876,6 +876,334 @@
       ctx.restore();
     }
   }
+
+
+
+// ---- Bold-shape pass: large captains, atlas mini-scenes, complete NEXT MOVE lines ----
+function bwRR(ctx, x, y, w, h, r, fill, stroke, lw) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 4; ctx.stroke(); }
+}
+function bwEll(ctx, x, y, rx, ry, fill) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill; ctx.fill();
+}
+function bwPoly(ctx, pts, fill) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function bwLine(ctx, x1, y1, x2, y2, color, w) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.stroke();
+}
+function bwArc(ctx, x, y, r, a1, a2, color, w) {
+  ctx.beginPath(); ctx.arc(x, y, r, a1, a2);
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.stroke();
+}
+function bwTxt(ctx, s, x, y, size, color, align, weight) {
+  ctx.fillStyle = color;
+  ctx.font = (weight || 800) + ' ' + size + 'px system-ui, sans-serif';
+  ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(s, x, y);
+}
+function bwFlame(ctx, x, y, h, color) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - h / 2);
+  ctx.bezierCurveTo(x + h * 0.42, y - h * 0.05, x + h * 0.30, y + h / 2, x, y + h / 2);
+  ctx.bezierCurveTo(x - h * 0.30, y + h / 2, x - h * 0.42, y - h * 0.05, x, y - h / 2);
+  ctx.fillStyle = color; ctx.fill();
+}
+function bwAnchor(ctx, x, y, s, color, w) {
+  bwArc(ctx, x, y - 20 * s, 7 * s, 0, Math.PI * 2, color, w);
+  bwLine(ctx, x, y - 13 * s, x, y + 20 * s, color, w);
+  bwLine(ctx, x - 13 * s, y - 4 * s, x + 13 * s, y - 4 * s, color, w);
+  bwArc(ctx, x, y + 4 * s, 16 * s, Math.PI * 0.12, Math.PI * 0.88, color, w);
+}
+
+function drawCaptain(ctx, cx, label, rival, scale) {
+  const s = scale || 1;
+  const inner = cx < 640 ? 1 : -1;
+  const headCy = 340;
+  const coat = rival ? '#7a2e35' : '#17616b';
+  const coatDark = rival ? '#4c1d24' : '#0d3f47';
+  const skin = rival ? '#d99a68' : '#f4c795';
+  const hat = rival ? '#3a2a20' : '#20344d';
+  const gold = '#e9b44c';
+  ctx.save();
+  ctx.translate(cx, 560); ctx.scale(s, s); ctx.translate(-cx, -560);
+  // Thick arms reaching to the held card (inner) and a free hand (outer).
+  bwLine(ctx, cx + inner * 56, 414, cx + inner * 84, 518, coatDark, 34);
+  bwLine(ctx, cx - inner * 56, 414, cx - inner * 90, 504, coatDark, 34);
+  bwEll(ctx, cx + inner * 82, 508, 20, 20, gold);
+  bwEll(ctx, cx - inner * 88, 494, 20, 20, gold);
+  // Broad coat body: shoulders at y386, half-width 78 at the base.
+  bwEll(ctx, cx, 400, 68, 30, coat);
+  bwPoly(ctx, [[cx - 62, 386], [cx + 62, 386], [cx + 78, 560], [cx - 78, 560]], coat);
+  bwPoly(ctx, [[cx - 26, 392], [cx + 26, 392], [cx, 472]], '#fff6df');
+  // Bold lapels with gold trim.
+  bwPoly(ctx, [[cx - 58, 386], [cx - 8, 400], [cx - 34, 488], [cx - 66, 438]], coatDark);
+  bwPoly(ctx, [[cx + 58, 386], [cx + 8, 400], [cx + 34, 488], [cx + 66, 438]], coatDark);
+  bwLine(ctx, cx - 8, 400, cx - 34, 488, gold, 6);
+  bwLine(ctx, cx + 8, 400, cx + 34, 488, gold, 6);
+  bwEll(ctx, cx - 18, 502, 6, 6, gold);
+  bwEll(ctx, cx + 18, 502, 6, 6, gold);
+  // Belt with a big buckle.
+  ctx.fillStyle = coatDark; ctx.fillRect(cx - 76, 520, 152, 18);
+  bwRR(ctx, cx - 13, 520, 26, 18, 4, gold);
+  ctx.fillStyle = coatDark; ctx.fillRect(cx - 6, 525, 12, 8);
+  // Neck and large head.
+  ctx.fillStyle = skin; ctx.fillRect(cx - 16, 370, 32, 32);
+  bwEll(ctx, cx - 54, 348, 12, 16, skin);
+  bwEll(ctx, cx + 54, 348, 12, 16, skin);
+  bwEll(ctx, cx, headCy, 54, 54, skin);
+  bwEll(ctx, cx - 31, 364, 13, 8, 'rgba(232,120,90,0.45)');
+  bwEll(ctx, cx + 31, 364, 13, 8, 'rgba(232,120,90,0.45)');
+  if (rival) {
+    // Beard covering the jaw down to headCy + 58.
+    bwEll(ctx, cx, 372, 47, 26, '#4a3428');
+    bwEll(ctx, cx, 364, 25, 11, '#4a3428');
+  }
+  // Face: big eyes, bold brows and nose, clear mouth.
+  bwEll(ctx, cx - 20, 338, 10, 11, '#ffffff');
+  bwEll(ctx, cx + 20, 338, 10, 11, '#ffffff');
+  bwEll(ctx, cx - 20 + inner * 2, 339, 6, 6, '#20344d');
+  bwEll(ctx, cx + 20 + inner * 2, 339, 6, 6, '#20344d');
+  if (rival) {
+    bwLine(ctx, cx - 33, 320, cx - 9, 328, '#4a3428', 7);
+    bwLine(ctx, cx + 33, 320, cx + 9, 328, '#4a3428', 7);
+  } else {
+    bwLine(ctx, cx - 33, 324, cx - 9, 320, '#5a4030', 7);
+    bwLine(ctx, cx + 33, 324, cx + 9, 320, '#5a4030', 7);
+  }
+  bwLine(ctx, cx, 342, cx - 4, 356, '#b97a4e', 5);
+  bwLine(ctx, cx - 4, 356, cx + 5, 358, '#b97a4e', 5);
+  if (rival) bwLine(ctx, cx - 12, 380, cx + 12, 380, '#e8b4a0', 6);
+  else bwArc(ctx, cx, 358, 18, Math.PI * 0.15, Math.PI * 0.85, '#7a3b2e', 6);
+  // Tall hat: wide brim, dome to headCy - 96, gold band, suit badge.
+  bwEll(ctx, cx, 262, 54, 32, hat);
+  bwRR(ctx, cx - 54, 266, 108, 16, 6, gold);
+  bwEll(ctx, cx, 288, 76, 12, hat);
+  bwEll(ctx, cx, 248, 13, 13, gold);
+  if (rival) bwFlame(ctx, cx, 248, 18, '#c94f2e');
+  else bwAnchor(ctx, cx, 250, 0.42, '#20344d', 4);
+  // One large held card at the inner hand.
+  ctx.save();
+  ctx.translate(cx + inner * 86, 500);
+  ctx.rotate(inner * 0.10);
+  bwRR(ctx, -27, -38, 54, 76, 8, rival ? '#26324d' : '#fff6df', gold, 5);
+  bwRR(ctx, -20, -31, 40, 62, 6, null, rival ? gold : '#17616b', 4);
+  if (rival) {
+    bwFlame(ctx, 0, 0, 46, gold);
+    bwFlame(ctx, 0, 9, 26, '#e07b39');
+  } else {
+    bwAnchor(ctx, 0, 2, 1, '#17616b', 6);
+  }
+  ctx.restore();
+  // Big hands gripping the card and hanging free.
+  bwEll(ctx, cx + inner * 86, 530, 17, 17, skin);
+  bwEll(ctx, cx - inner * 90, 508, 17, 17, skin);
+  // Name pill.
+  const labelText = String(label || '');
+  const pillW = Math.max(168, labelText.length * 14 + 48);
+  bwRR(ctx, cx - pillW / 2, 578, pillW, 40, 20, '#20344d', gold, 4);
+  bwTxt(ctx, labelText, cx, 606, 21, '#fff6df', 'center');
+  ctx.restore();
+}
+
+function previewLines(state, type, sel, card) {
+  const raw = previewLinesRaw(state, type, sel, card);
+  if (!Array.isArray(raw)) return raw;
+  return raw.map(function (line, i) {
+    const s = String(line);
+    if (i === 0) {
+      const m = s.match(/You\D*?(-?\d+)\D+?(-?\d+)\s*\(([+-]?\d+)\)\D*?Rival\D*?(-?\d+)\D+?(-?\d+)\s*\(([+-]?\d+)\)/);
+      if (m) return 'You ' + m[1] + '→' + m[2] + ' (' + m[3] + ') Rival ' + m[4] + '→' + m[5] + ' (' + m[6] + ')';
+      return s;
+    }
+    const cardTok = (s.match(/[A-Z]+-\d+/) || [])[0];
+    if (/throw away|discard/i.test(s) && cardTok) return cardTok + ' sails to your rival.';
+    if (/hold/i.test(s) && /combo/i.test(s)) {
+      const d = s.match(/Rival scores \+(\d+)/) || s.match(/Rival \+(\d+)/);
+      return 'Held for combo.' + (d ? ' Rival +' + d[1] + '.' : '');
+    }
+    if (s === 'No life lost on either side.') return 'No life lost.';
+    if (i === 2 && s.length > 34) return 'Trick resolved. See scores above.';
+    return s;
+  });
+}
+
+function drawAtlas(ctx, state) {
+  background(ctx, false);
+  banner(ctx);
+  text(ctx, 'THE RIVER ATLAS', 640, 130, 56, CREAM);
+  var cat = catalogue();
+  text(ctx, cat.duels + ' DUELS', 640, 182, 44, GOLD);
+  fitText(ctx, cat.ports + ' ports x ' + cat.captains + ' captains x ' + cat.stakes + ' stakes · ' + cat.cardKinds + ' card kinds', 640, 212, 20, CREAM, 'center', 900);
+  footer(ctx);
+  const names = ['SILTMOUTH', 'BELLWATER', 'EMBER BEND', 'LEAFHAVEN', 'MOONFERRY', 'COPPER LOCK', 'GULLMARKET', 'DEADWATER'];
+  const skies = [
+    ['#bfe3ea', '#7fb8c9', '#2e7d8c'], ['#f6d8a8', '#e8a87c', '#4a7a8c'],
+    ['#f2b18c', '#d96f4e', '#7a3b2e'], ['#cdeac0', '#8fce7a', '#3f8f6f'],
+    ['#2c3e63', '#46598a', '#22304f'], ['#e8c39a', '#c98a5e', '#5e7a72'],
+    ['#bfe0f2', '#8fc3e8', '#3a7ca5'], ['#c9ced6', '#9aa3ad', '#6b7680']
+  ];
+  let sel = -1;
+  const holders = [state, state && state.state, state && state.ui];
+  for (let h = 0; h < holders.length && sel < 0; h++) {
+    const o = holders[h];
+    if (!o) continue;
+    const cand = [o.selPort, o.selectedPort, o.portIndex, o.port, o.sel, o.selected, o.atlasSel, o.index];
+    for (let c = 0; c < cand.length; c++) {
+      if (typeof cand[c] === 'number' && cand[c] >= 0 && cand[c] < 8) { sel = cand[c]; break; }
+      if (typeof cand[c] === 'string' && names.indexOf(cand[c]) >= 0) { sel = names.indexOf(cand[c]); break; }
+    }
+  }
+  // One clean board holds the scenes, captains, and catalogue banner.
+  bwRR(ctx, 24, 218, 1232, 534, 24, '#f6e8cd', '#20344d', 5);
+  for (let i = 0; i < 8; i++) {
+    const px = 40 + (i % 4) * 304;
+    const py = 226 + Math.floor(i / 4) * 132;
+    const lx = px + 118;
+    const base = py + 92;
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(px, py, 284, 118, 14); else ctx.rect(px, py, 284, 118);
+    ctx.clip();
+    ctx.fillStyle = skies[i][0]; ctx.fillRect(px, py, 284, 34);
+    ctx.fillStyle = skies[i][1]; ctx.fillRect(px, py + 34, 284, 28);
+    ctx.fillStyle = skies[i][2]; ctx.fillRect(px, py + 62, 284, 30);
+    // Sun or moon disc.
+    bwEll(ctx, px + 238, py + 30, 19, 19, i === 4 ? '#fff6df' : '#fff3b0');
+    if (i === 4) bwEll(ctx, px + 248, py + 24, 16, 16, skies[i][0]);
+    // One bold wave and a dock silhouette on the water.
+    ctx.beginPath();
+    ctx.moveTo(px + 150, py + 80);
+    ctx.quadraticCurveTo(px + 185, py + 70, px + 220, py + 80);
+    ctx.quadraticCurveTo(px + 245, py + 87, px + 272, py + 80);
+    ctx.strokeStyle = 'rgba(255,246,223,0.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.fillStyle = '#4a3428';
+    ctx.fillRect(px + 16, py + 84, 112, 8);
+    ctx.fillRect(px + 28, py + 84, 8, 8);
+    ctx.fillRect(px + 104, py + 84, 8, 8);
+    // One big landmark silhouette per port.
+    if (i === 0) {
+      bwPoly(ctx, [[lx + 12, py + 24], [lx + 98, py + 10], [lx + 98, py + 42]], 'rgba(255,210,90,0.5)');
+      bwPoly(ctx, [[lx - 16, base], [lx + 16, base], [lx + 10, py + 36], [lx - 10, py + 36]], '#fff6df');
+      ctx.fillStyle = '#c94f2e';
+      ctx.fillRect(lx - 13, py + 52, 26, 10);
+      ctx.fillRect(lx - 15, py + 72, 30, 10);
+      bwRR(ctx, lx - 12, py + 20, 24, 16, 4, '#e9b44c', '#20344d', 4);
+      bwPoly(ctx, [[lx - 17, py + 20], [lx + 17, py + 20], [lx, py + 6]], '#20344d');
+    } else if (i === 1) {
+      ctx.fillStyle = '#8a6f55'; ctx.fillRect(lx - 24, py + 34, 48, 58);
+      bwPoly(ctx, [[lx - 33, py + 34], [lx + 33, py + 34], [lx, py + 8]], '#7a2e35');
+      bwRR(ctx, lx - 14, py + 40, 28, 34, 14, '#20344d');
+      bwEll(ctx, lx, py + 56, 13, 16, '#e9b44c');
+      ctx.fillStyle = '#c98a2e'; ctx.fillRect(lx - 15, py + 68, 30, 7);
+      ctx.fillStyle = '#fff6df'; ctx.fillRect(lx + 36, py + 62, 54, 30);
+      bwPoly(ctx, [[lx + 30, py + 62], [lx + 96, py + 62], [lx + 63, py + 46]], '#7a2e35');
+    } else if (i === 2) {
+      bwPoly(ctx, [[lx - 80, base], [lx - 18, py + 26], [lx + 22, py + 26], [lx + 84, base]], '#6b4038');
+      bwEll(ctx, lx + 2, py + 26, 22, 8, '#3a2a20');
+      bwPoly(ctx, [[lx - 6, py + 30], [lx + 10, py + 30], [lx + 4, py + 60], [lx - 2, py + 60]], '#e07b39');
+      bwFlame(ctx, lx + 2, py + 12, 26, '#e9b44c');
+      bwEll(ctx, lx - 44, py + 18, 6, 6, '#8a7a6a');
+      bwEll(ctx, lx + 48, py + 14, 5, 5, '#8a7a6a');
+    } else if (i === 3) {
+      bwPoly(ctx, [[lx - 9, base], [lx + 9, base], [lx + 5, py + 52], [lx - 5, py + 52]], '#6b4a2e');
+      bwLine(ctx, lx, py + 58, lx - 34, py + 40, '#6b4a2e', 9);
+      bwLine(ctx, lx, py + 58, lx + 34, py + 40, '#6b4a2e', 9);
+      bwEll(ctx, lx - 38, py + 42, 28, 28, '#3f8f4f');
+      bwEll(ctx, lx + 38, py + 42, 28, 28, '#357a43');
+      bwEll(ctx, lx, py + 26, 34, 34, '#4da35e');
+      bwEll(ctx, lx - 16, py + 30, 5, 5, '#c94f2e');
+      bwEll(ctx, lx + 20, py + 40, 5, 5, '#c94f2e');
+      bwEll(ctx, lx + 2, py + 14, 5, 5, '#e9b44c');
+    } else if (i === 4) {
+      bwLine(ctx, lx + 28, py + 74, lx + 28, py + 18, '#3a2a20', 7);
+      bwPoly(ctx, [[lx + 34, py + 22], [lx + 34, py + 66], [lx + 70, py + 66]], '#fff6df');
+      bwPoly(ctx, [[lx + 28, py + 18], [lx + 50, py + 24], [lx + 28, py + 30]], '#e9b44c');
+      bwRR(ctx, lx - 36, py + 52, 54, 22, 6, '#fff6df');
+      bwEll(ctx, lx - 22, py + 63, 6, 6, '#e9b44c');
+      bwEll(ctx, lx - 2, py + 63, 6, 6, '#e9b44c');
+      bwPoly(ctx, [[lx - 74, py + 74], [lx + 74, py + 74], [lx + 48, base], [lx - 48, base]], '#5a3a28');
+    } else if (i === 5) {
+      ctx.fillStyle = '#a85f38';
+      ctx.fillRect(lx - 72, py + 30, 18, 62);
+      ctx.fillRect(lx + 54, py + 30, 18, 62);
+      ctx.fillStyle = '#7a4226'; ctx.fillRect(lx - 82, py + 20, 164, 16);
+      ctx.fillStyle = '#5e7a72';
+      ctx.fillRect(lx - 40, py + 36, 8, 56);
+      ctx.fillRect(lx - 16, py + 36, 8, 56);
+      ctx.fillRect(lx + 8, py + 36, 8, 56);
+      ctx.fillRect(lx + 32, py + 36, 8, 56);
+      bwArc(ctx, lx, py + 54, 15, Math.PI, 0, '#20344d', 8);
+      bwRR(ctx, lx - 22, py + 54, 44, 36, 8, '#e9b44c', '#20344d', 4);
+      bwEll(ctx, lx, py + 68, 6, 6, '#20344d');
+      ctx.fillStyle = '#20344d'; ctx.fillRect(lx - 3, py + 68, 6, 12);
+    } else if (i === 6) {
+      for (let st = 0; st < 2; st++) {
+        const sx = lx - 78 + st * 86;
+        ctx.fillStyle = '#6b4a2e';
+        ctx.fillRect(sx, py + 66, 68, 26);
+        ctx.fillRect(sx + 4, py + 44, 7, 24);
+        ctx.fillRect(sx + 57, py + 44, 7, 24);
+        bwPoly(ctx, [[sx - 6, py + 46], [sx + 74, py + 46], [sx + 62, py + 28], [sx + 6, py + 28]], st ? '#17616b' : '#c94f2e');
+        bwPoly(ctx, [[sx + 18, py + 46], [sx + 32, py + 46], [sx + 28, py + 28], [sx + 20, py + 28]], '#fff6df');
+        bwPoly(ctx, [[sx + 44, py + 46], [sx + 58, py + 46], [sx + 52, py + 28], [sx + 44, py + 28]], '#fff6df');
+        bwRR(ctx, sx + 10, py + 52, 18, 14, 3, '#e9b44c');
+        bwRR(ctx, sx + 38, py + 52, 18, 14, 3, '#8fce7a');
+      }
+      bwArc(ctx, px + 52, py + 22, 12, Math.PI * 1.08, Math.PI * 1.72, '#20344d', 5);
+      bwArc(ctx, px + 76, py + 22, 12, Math.PI * 1.28, Math.PI * 1.92, '#20344d', 5);
+    } else {
+      bwPoly(ctx, [[lx - 8, base], [lx + 10, base], [lx + 2, py + 44], [lx - 4, py + 44]], '#3a3f47');
+      bwLine(ctx, lx, py + 50, lx - 42, py + 24, '#3a3f47', 8);
+      bwLine(ctx, lx - 42, py + 24, lx - 58, py + 12, '#3a3f47', 6);
+      bwLine(ctx, lx, py + 44, lx + 40, py + 18, '#3a3f47', 8);
+      bwLine(ctx, lx + 40, py + 18, lx + 58, py + 26, '#3a3f47', 6);
+      bwLine(ctx, lx - 64, base, lx - 58, py + 66, '#5a6650', 5);
+      bwLine(ctx, lx + 66, base, lx + 60, py + 66, '#5a6650', 5);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(px, py + 58, 284, 16);
+    }
+    // Port name on a bold label bar clear of the landmark.
+    ctx.fillStyle = '#20344d'; ctx.fillRect(px, py + 92, 284, 26);
+    bwTxt(ctx, names[i], px + 14, py + 111, 19, '#fff6df', 'left');
+    bwTxt(ctx, '12 captains', px + 270, py + 110, 14, '#e9b44c', 'right', 700);
+    ctx.restore();
+    bwRR(ctx, px, py, 284, 118, 14, null, i === sel ? '#e9b44c' : '#20344d', i === sel ? 5 : 3);
+  }
+  // Captains in two compressed columns below the scenes.
+  bwTxt(ctx, 'T H E   1 2   C A P T A I N S', 64, 500, 18, '#20344d', 'left');
+  const list = captains();
+  for (let col = 0; col < 2; col++) {
+    const colX = col === 0 ? 64 : 676;
+    for (let k = 0; k < 6; k++) {
+      const idx = col * 6 + k;
+      const c = list[idx];
+      if (!c) continue;
+      const rowY = 524 + k * 26;
+      const cName = c.name || c.title || c[0] || ('Captain ' + (idx + 1));
+      const trait = c.trait || c.skill || c.power || c.desc || c.description || c[1] || '';
+      bwEll(ctx, colX + 6, rowY - 6, 6, 6, '#e9b44c');
+      bwTxt(ctx, String(cName), colX + 20, rowY, 17, '#20344d', 'left');
+      let tSize = 14;
+      ctx.font = '600 ' + tSize + 'px system-ui, sans-serif';
+      while (tSize > 11 && ctx.measureText(String(trait)).width > 300) {
+        tSize -= 1;
+        ctx.font = '600 ' + tSize + 'px system-ui, sans-serif';
+      }
+      bwTxt(ctx, String(trait), colX + 218, rowY, tSize, '#5a4a38', 'left', 600);
+    }
+  }
+  // Catalogue banner where the flat suit strip used to sit.
+  bwRR(ctx, 64, 676, 1152, 54, 16, '#20344d', '#e9b44c', 4);
+  bwTxt(ctx, '8 PORTS · 12 CAPTAINS · 3 STAKES = 288 DUELS', 640, 711, 26, '#fff6df', 'center');
+}
 
   root.BD_RENDER = { draw: draw };
 })();
