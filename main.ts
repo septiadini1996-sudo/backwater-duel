@@ -11,6 +11,6 @@ mkdirSync(dock, { recursive: true });
 cpSync(join(harbor, "game"), join(dock, "game"), { recursive: true });
 cpSync(join(harbor, "screenshots"), join(dock, "screenshots"), { recursive: true });
 
-const ledger = JSON.stringify(buildDossier(harbor, { text_max_bytes: 163840 }));
+const ledger = buildDossier(harbor, { text_max_bytes: 163840 });
 writeFileSync(join(dock, "dossier.json"), ledger);
 console.log(`BACKWATER DUEL ready — dossier ${Buffer.byteLength(ledger)} bytes`);
