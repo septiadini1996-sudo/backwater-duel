@@ -13,6 +13,35 @@ window.BD_ENGINE = (function () {
     var value = strong ? 6 + Math.floor(rng() * 7) : 3 + Math.floor(rng() * 7);
     return makeCard(suit, value, "d" + state.drawCount);
   }
+  function intentPlan(state) {
+    var empty = { suit: null, lo: 0, hi: 0 };
+    if (!state || !state.rivalHand || state.rivalHand.length === 0) {
+      return { next: state ? state.intent : empty, then: empty, bait: 'BAIT: THROW YOUR LOWEST CARD FIRST', nextCard: null, thenCard: null };
+    }
+    var nextCard = answerCard(state);
+    var remaining = state.rivalHand.filter(function (c) { return c !== nextCard; });
+    var thenIntent = remaining.length ? computeIntent(remaining) : empty;
+    var thenCard = null;
+    remaining.forEach(function (c) { if (!thenCard || c.value > thenCard.value) thenCard = c; });
+    var bait = 'BAIT: THROW YOUR LOWEST CARD FIRST';
+    if (thenCard && state.hand) {
+      var counters = state.hand.filter(function (c) {
+        var s = D.suitById(c.suit);
+        return s && s.beats === thenCard.suit;
+      });
+      if (counters.length) {
+        var enough = counters.filter(function (c) { return c.value >= thenCard.value; });
+        var counter;
+        if (enough.length) {
+          counter = enough.reduce(function (a, b) { return b.value < a.value ? b : a; });
+        } else {
+          counter = counters.reduce(function (a, b) { return b.value > a.value ? b : a; });
+        }
+        bait = 'BAIT: KEEP ' + counter.kind.toUpperCase() + ' FOR HIS ' + thenCard.kind.toUpperCase();
+      }
+    }
+    return { next: state.intent, then: thenIntent, bait: bait, nextCard: nextCard, thenCard: thenCard };
+  }
   function computeIntent(rivalHand) {
     if (!rivalHand.length) return { suit: "ember", lo: 1, hi: 3 };
     var best = rivalHand.slice().sort(function (a, b) { return b.value - a.value; })[0];
@@ -165,6 +194,6 @@ window.BD_ENGINE = (function () {
   }
   return {
     newDuel: newDuel, resolvePlay: resolvePlay, preview: preview,
-    legalActions: legalActions, rivalChoose: rivalChoose, computeIntent: computeIntent
+    legalActions: legalActions, rivalChoose: rivalChoose, computeIntent: computeIntent, intentPlan: intentPlan
   };
 })();

@@ -392,23 +392,66 @@
     fitText(ctx, String(label).toUpperCase(), cx, 590, 20, CREAM, 'center', 226);
   }
 
+  function drawRiverboat(ctx) {
+    ctx.save();
+    // Big moon, upper right free sky.
+    ctx.fillStyle = '#f7e3a1';
+    ctx.beginPath(); ctx.arc(1120, 118, 58, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(247,227,161,0.25)';
+    ctx.beginPath(); ctx.arc(1120, 118, 82, 0, Math.PI * 2); ctx.fill();
+    // Paddle wheels: big circles behind the two captains.
+    [150, 1130].forEach(function (cx) {
+      ctx.fillStyle = '#5a3421';
+      ctx.beginPath(); ctx.arc(cx, 452, 96, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a5a33';
+      ctx.beginPath(); ctx.arc(cx, 452, 74, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a3421';
+      for (var i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        ctx.save(); ctx.translate(cx, 452); ctx.rotate(a);
+        ctx.fillRect(-11, -92, 22, 184); ctx.restore();
+      }
+      ctx.fillStyle = '#f2c14e';
+      ctx.beginPath(); ctx.arc(cx, 452, 24, 0, Math.PI * 2); ctx.fill();
+    });
+    // Smokestacks with big soft smoke puffs, behind captains.
+    [300, 980].forEach(function (cx) {
+      ctx.fillStyle = 'rgba(245,240,230,0.55)';
+      ctx.beginPath(); ctx.arc(cx + 18, 200, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 44, 172, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 76, 144, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3c2a20';
+      ctx.fillRect(cx - 30, 230, 60, 210);
+      ctx.fillStyle = '#c0392b';
+      ctx.fillRect(cx - 38, 218, 76, 34);
+    });
+    // Hull: dark trapezoid spanning behind the table.
+    ctx.fillStyle = '#40261a';
+    ctx.beginPath();
+    ctx.moveTo(70, 512); ctx.lineTo(1210, 512); ctx.lineTo(1120, 628); ctx.lineTo(160, 628);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6e4525';
+    ctx.fillRect(70, 512, 1140, 26);
+    // Big round hanging lanterns left and right.
+    [86, 1194].forEach(function (cx) {
+      ctx.fillStyle = '#2c1c12';
+      ctx.fillRect(cx - 5, 150, 10, 92);
+      ctx.fillStyle = '#f2c14e';
+      ctx.beginPath(); ctx.arc(cx, 282, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe9a8';
+      ctx.beginPath(); ctx.arc(cx, 282, 27, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a5a33';
+      ctx.fillRect(cx - 30, 232, 60, 14);
+      ctx.fillRect(cx - 30, 318, 60, 14);
+    });
+    ctx.restore();
+  }
   function background(ctx, withTable) {
     ctx.fillStyle = '#12333d';
     ctx.fillRect(0, 0, W, H);
     /* big blue river oval */
     ellipse(ctx, 640, 436, 566, 302, '#1b5a74');
     ellipse(ctx, 640, 436, 520, 268, '#226b87');
-    ctx.save();
-    ctx.strokeStyle = 'rgba(190,230,240,0.35)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    [[250, 300, 90], [930, 268, 110], [330, 620, 120], [900, 640, 90], [640, 210, 130]]
-      .forEach(function (wv) {
-        ctx.beginPath();
-        ctx.moveTo(wv[0] - wv[2] / 2, wv[1]);
-        ctx.quadraticCurveTo(wv[0] - wv[2] / 4, wv[1] - 12, wv[0], wv[1]);
-        ctx.quadraticCurveTo(wv[0] + wv[2] / 4, wv[1] + 12, wv[0] + wv[2] / 2, wv[1]);
-        ctx.stroke();
-      });
-    ctx.restore();
     /* brown dock along the bottom */
     ctx.fillStyle = '#6d4a2c';
     ctx.fillRect(0, 714, W, 50);
@@ -420,6 +463,7 @@
     }
     ctx.fillStyle = '#54381f';
     [70, 420, 820, 1180].forEach(function (px) { ctx.fillRect(px, 700, 20, 64); });
+    drawRiverboat(ctx);
     if (withTable) {
       ellipse(ctx, 640, 420, 360, 150, '#14532f', '#0d3d22', 6);
       ellipse(ctx, 640, 420, 330, 130, '#1c6b3e');
@@ -490,6 +534,36 @@
   }
 
   /* ---------- duel / plan shared scene ---------- */
+  function drawIntentPlan(ctx, state, cx, w) {
+    var plan = null;
+    try { if (root.BD_ENGINE && root.BD_ENGINE.intentPlan) plan = root.BD_ENGINE.intentPlan(state); } catch (e) { plan = null; }
+    var intent = state && state.intent ? state.intent : {};
+    function suitName(s) {
+      if (!s) return '?';
+      if (typeof s === 'string') return s.toUpperCase();
+      return String(s.name || s.id || '?').toUpperCase();
+    }
+    var next = plan && plan.next ? plan.next : intent;
+    var then = plan && plan.then ? plan.then : null;
+    var line1 = 'NEXT ' + suitName(next.suit) + ' ' + next.lo + '-' + next.hi;
+    if (then && then.suit) line1 += '   THEN ' + suitName(then.suit) + ' ' + then.lo + (then.hi > then.lo ? '-' + then.hi : '');
+    var line2 = plan && plan.bait ? plan.bait : 'RIVAL WILL ANSWER ' + suitName(intent.suit) + ' ' + intent.lo + '-' + intent.hi;
+    ctx.save();
+    ctx.fillStyle = 'rgba(24,16,12,0.92)';
+    ctx.strokeStyle = '#f2c14e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - w / 2, 224 - 34, w, 68, 34); else ctx.rect(cx - w / 2, 224 - 34, w, 68);
+    ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff6e0';
+    ctx.font = '700 22px Georgia, serif';
+    ctx.fillText(line1, cx, 224 - 15);
+    ctx.fillStyle = '#f2c14e';
+    ctx.font = '700 18px Georgia, serif';
+    ctx.fillText(line2, cx, 224 + 16);
+    ctx.restore();
+  }
   function drawDuelScene(ctx, state, plan) {
     state = state || {};
     background(ctx, true);
@@ -513,10 +587,8 @@
     for (var i = 0; i < rivalCount; i++) {
       drawCard(ctx, null, 440 + i * 84, 84, 76, 104, { faceDown: true });
     }
-    /* intent pill */
-    pill(ctx, 640, 214, 430, 38, 'rgba(10,35,45,0.92)', intent.suit.color);
-    fitText(ctx, 'RIVAL WILL ANSWER ' + intent.suit.name + ' ' + intent.lo + '-' + intent.hi,
-      640, 222, 21, CREAM, 'center', 410);
+    /* intent plan pill: NEXT, THEN, bait */
+    drawIntentPlan(ctx, state, plan ? 580 : 640, plan ? 520 : 560);
 
     /* captains */
     drawCaptain(ctx, 150, 'YOU', false);
@@ -761,7 +833,7 @@
   function drawAtlasRaw(ctx, state) {
     background(ctx, false);
     banner(ctx);
-    text(ctx, 'THE RIVER ATLAS', 640, 130, 56, CREAM);
+    text(ctx, 'BACKWATER DUEL', 640, 130, 56, CREAM);
     var c = catalogue();
     text(ctx, c.duels + ' DUELS', 640, 182, 44, GOLD);
     fitText(ctx, c.ports + ' ports x ' + c.captains + ' captains x ' + c.stakes +
@@ -802,6 +874,97 @@
   }
 
   /* ---------- result ---------- */
+  function drawResultSwing(ctx, state) {
+    if (!state) return;
+    var rival = state.rivalScore != null ? state.rivalScore : (state.rival != null ? state.rival : 0);
+    var won = typeof state.won === 'boolean' ? state.won : state.score > rival;
+    var returned = state.returned && state.returned.length ? String(state.returned[0]) : 'anchor-10';
+    var parts = returned.split('-');
+    var suit = parts[0] || 'anchor';
+    var value = parseInt(parts[parts.length - 1], 10);
+    if (isNaN(value)) value = 10;
+    var mult = 2, stakeName = '';
+    try {
+      var st = stakes()[state.stake];
+      if (st) { if (st.mult) mult = st.mult; stakeName = st.name || ''; }
+    } catch (e) { /* fallback mult 2 */ }
+    var combo = state.bestCombo || 0;
+    var gain = value * mult + combo;
+    var before = Math.max(0, state.score - gain);
+    function panel(x, y, w, h, fill) {
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, 22); else ctx.rect(x, y, w, h);
+      ctx.fill(); ctx.stroke();
+    }
+    function txt(s, x, y, size, color, align) {
+      ctx.fillStyle = color;
+      ctx.font = '700 ' + size + 'px Georgia, serif';
+      ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(s, x, y);
+    }
+    ctx.save();
+    // Headings: yours big left, rival's right with score.
+    panel(60, 138, 520, 104, 'rgba(24,16,12,0.94)');
+    panel(700, 138, 520, 104, 'rgba(24,16,12,0.94)');
+    txt(won ? 'VICTORY' : 'DEFEAT', 92, 190, 76, won ? '#f2c14e' : '#e8e0d0', 'left');
+    txt((won ? 'DEFEAT' : 'VICTORY') + ' · RIVAL ' + rival, 1188, 190, 44, '#e8e0d0', 'right');
+    // Before / after swing panels.
+    panel(60, 262, 520, 248, 'rgba(24,16,12,0.94)');
+    panel(700, 262, 520, 248, 'rgba(24,16,12,0.94)');
+    txt('BEFORE', 320, 296, 30, '#c9b18c', 'center');
+    txt('AFTER', 960, 296, 30, '#c9b18c', 'center');
+    txt('YOU ' + before, 320, 372, 72, '#fff6e0');
+    txt('RIVAL ' + rival, 320, 452, 40, '#c9b18c');
+    txt('YOU ' + state.score, 960, 372, 72, '#f2c14e');
+    txt('RIVAL ' + rival, 960, 452, 40, '#c9b18c');
+    // Thick gold arrow curving back over the returned card.
+    ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(500, 262);
+    ctx.quadraticCurveTo(640, 196, 772, 252);
+    ctx.stroke();
+    ctx.fillStyle = '#f2c14e';
+    ctx.beginPath();
+    ctx.moveTo(800, 262); ctx.lineTo(742, 262); ctx.lineTo(764, 214);
+    ctx.closePath(); ctx.fill();
+    // The thrown card itself, big in the middle.
+    ctx.fillStyle = '#fff6e0';
+    ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(565, 292, 150, 196, 16); else ctx.rect(565, 292, 150, 196);
+    ctx.fill(); ctx.stroke();
+    txt(suit.toUpperCase(), 640, 326, 24, '#40261a');
+    txt(String(value), 640, 398, 84, '#40261a');
+    txt(suit.toUpperCase() + '-' + value, 640, 462, 22, '#8a5a33');
+    // What happened, in one physical sentence, then the swing.
+    panel(240, 514, 800, 110, 'rgba(24,16,12,0.94)');
+    txt('YOUR THROWN ' + returned.toUpperCase() + ' CAME BACK', 640, 542, 30, '#f2c14e');
+    txt('YOU ' + before + ' → ' + state.score + ' (+' + gain + ')   ·   RIVAL ' + rival, 640, 580, 34, '#fff6e0');
+    // Compact ledger line.
+    var bits = [];
+    if (state.life != null) bits.push('LIFE ' + state.life);
+    if (state.rounds != null) bits.push('ROUNDS ' + state.rounds);
+    else if (state.round != null) bits.push('ROUNDS ' + state.round);
+    var port = state.portName || nameOf(state.port, ports(), ports()[0]);
+    if (port) bits.push('PORT ' + String(port).toUpperCase());
+    var captain = state.captainName || nameOf(state.captain, captains(), captains()[0].name);
+    if (captain) bits.push('CAPTAIN ' + String(captain).toUpperCase());
+    if (stakeName) bits.push('STAKE ' + String(stakeName).toUpperCase() + ' x' + mult);
+    bits.push('BEST COMBO ' + combo);
+    txt(bits.join('   ·   '), 640, 612, 16, '#e8e0d0');
+    // Duel again, centred on the click point.
+    panel(490, 656 - 28, 300, 56, '#f2c14e');
+    txt('DUEL AGAIN', 640, 656, 28, '#40261a');
+    ctx.restore();
+  }
+  drawResult = function (ctx, state) {
+    background(ctx, false);
+    banner(ctx);
+    drawResultSwing(ctx, state || {});
+    footer(ctx);
+  };
   function drawResult(ctx, state) {
     state = state || {};
     background(ctx, false);
@@ -1038,7 +1201,7 @@ function previewLines(state, type, sel, card) {
 function drawAtlas(ctx, state) {
   background(ctx, false);
   banner(ctx);
-  text(ctx, 'THE RIVER ATLAS', 640, 130, 56, CREAM);
+  text(ctx, 'BACKWATER DUEL', 640, 130, 56, CREAM);
   var cat = catalogue();
   text(ctx, cat.duels + ' DUELS', 640, 182, 44, GOLD);
   fitText(ctx, cat.ports + ' ports x ' + cat.captains + ' captains x ' + cat.stakes + ' stakes · ' + cat.cardKinds + ' card kinds', 640, 212, 20, CREAM, 'center', 900);
@@ -1202,7 +1365,7 @@ function drawAtlas(ctx, state) {
   }
   // Catalogue banner where the flat suit strip used to sit.
   bwRR(ctx, 64, 676, 1152, 54, 16, '#20344d', '#e9b44c', 4);
-  bwTxt(ctx, '8 PORTS · 12 CAPTAINS · 3 STAKES = 288 DUELS', 640, 711, 26, '#fff6df', 'center');
+  bwTxt(ctx, 'THE RIVER ATLAS · 8 PORTS · 12 CAPTAINS · 3 STAKES = 288 DUELS', 640, 711, 24, '#fff6df', 'center');
 }
 
   root.BD_RENDER = { draw: draw };
