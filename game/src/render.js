@@ -409,6 +409,10 @@
   /* ---------- captains ---------- */
 
   function drawCaptain(ctx, cx, player, name) {
+    circ(ctx, cx - 58, 338, 15, player ? '#f2b98a' : '#d98e63');
+    circ(ctx, cx + 58, 338, 15, player ? '#f2b98a' : '#d98e63');
+    if (player) poly(ctx, [[cx - 62, 292], [cx - 38, 268], [cx - 30, 348], [cx - 58, 372]], '#4a2f22');
+    if (player) poly(ctx, [[cx + 62, 300], [cx + 40, 276], [cx + 34, 342], [cx + 56, 362]], '#4a2f22');
     var inward = player ? 1 : -1;
     var dir = inward;
     var coatTone = player ? TEAL : BURGUNDY;
@@ -425,6 +429,12 @@
     poly(ctx, [[cx - hemHalf, hemY], [cx - shoulderHalf, shoulderY], [cx + shoulderHalf, shoulderY], [cx + hemHalf, hemY]], coatTone);
     poly(ctx, [[cx - 78, 398], [cx, 470], [cx + 78, 398], [cx + 40, 398],
       [cx, 438], [cx - 40, 398]], CREAM);
+    var outerSide = player ? -1 : 1;
+    poly(ctx, [[cx + outerSide * hemHalf, hemY], [cx + outerSide * shoulderHalf, shoulderY],
+      [cx + outerSide * (shoulderHalf - 36), shoulderY + 20],
+      [cx + outerSide * (hemHalf - 40), hemY]], coatDark);
+    poly(ctx, [[cx - outerSide * 84, 398], [cx - outerSide * 22, 398],
+      [cx - outerSide * 30, 468], [cx - outerSide * 58, 452]], GOLD);
     seg(ctx, cx, 470, cx, 596, coatDark, 8);
     circ(ctx, cx, 505, 9, GOLD);
     circ(ctx, cx, 545, 9, GOLD);
@@ -434,8 +444,12 @@
     var palmY = 500;
     var handX = palmX;
     var handY = palmY;
-    seg(ctx, cx + dir * 66, 430, handX, handY, coat, 44);
-    seg(ctx, cx + dir * 66, 430, handX, handY, coatDark, 8);
+    var sleeveX = cx + dir * 66;
+    var cuffX = sleeveX + (handX - sleeveX) * 0.76;
+    var cuffY = 430 + (handY - 430) * 0.76;
+    poly(ctx, [[sleeveX, 404], [handX, handY - 21], [handX, handY + 21], [sleeveX, 456]], coat);
+    poly(ctx, [[cuffX, cuffY - 24], [handX, handY - 21], [handX, handY + 21], [cuffX, cuffY + 24]], CREAM);
+    seg(ctx, sleeveX, 448, cuffX, cuffY + 17, coatDark, 8);
     var heldCard = { suit: player ? 'anchor' : 'ember', value: player ? 8 : 9, cost: 1, kind: '' };
     drawCard(ctx, heldCard, handX - 34, handY - 96, 68, 92, { angle: dir * -0.16 });
     circ(ctx, handX, handY, 30, skin);
@@ -453,6 +467,10 @@
       /* friendly face */
       circ(ctx, cx - 21, 332, 6, INK);
       circ(ctx, cx + 21, 332, 6, INK);
+      poly(ctx, [[cx, 338], [cx + 8, 354], [cx - 3, 356]], '#d98e63');
+      seg(ctx, cx - 35, 317, cx - 9, 313, '#4a2f22', 7);
+      seg(ctx, cx + 35, 317, cx + 9, 313, '#4a2f22', 7);
+      poly(ctx, [[cx, 390], [cx + 25, 410], [cx, 434], [cx - 25, 410]], BURGUNDY);
       ctx.beginPath();
       ctx.arc(cx, 348, 20, Math.PI * 0.15, Math.PI * 0.85);
       ctx.strokeStyle = INK;
@@ -473,6 +491,7 @@
       ctx.fill();
       /* tall hat with a flame badge */
       fillRR(ctx, cx - 44, 196, 88, 104, 10, '#33241d');
+      fillRR(ctx, cx + 18, 196, 26, 104, 10, '#20140f');
       fillRR(ctx, cx - 72, 290, 144, 20, 9, '#241811');
       fillRR(ctx, cx - 44, 268, 88, 20, 4, GOLD);
       iconEmber(ctx, cx, 232, 24, '#ff8a3d');
@@ -481,6 +500,10 @@
       seg(ctx, cx + 38, 316, cx + 8, 328, '#241811', 8);
       circ(ctx, cx - 21, 340, 6, INK);
       circ(ctx, cx + 21, 340, 6, INK);
+      poly(ctx, [[cx, 346], [cx + 8, 362], [cx - 3, 364]], '#b96f45');
+      poly(ctx, [[cx - 44, 360], [cx + 44, 360], [cx + 32, 392], [cx - 32, 392]], '#241811');
+      poly(ctx, [[cx - 46, 366], [cx - 3, 358], [cx - 5, 380], [cx - 40, 384]], '#3a281c');
+      poly(ctx, [[cx + 46, 366], [cx + 3, 358], [cx + 5, 380], [cx + 40, 384]], '#3a281c');
       seg(ctx, cx - 16, 374, cx + 16, 374, '#f2b98a', 6);
     }
     // Label plate beneath the figure.
@@ -501,7 +524,14 @@
     txt(ctx, 'EVERY CARD YOU THROW AWAY SAILS TO YOUR RIVAL', 640, 33, 30, CREAM, 'center', 900);
   }
 
-  function drawFooter(ctx) {
+  function drawFooter(ctx, view) {
+    if (view === 'duel' || view === 'plan') {
+      ctx.fillStyle = TEAL_DARK;
+      ctx.fillRect(0, 764, W, 36);
+      var shortCat = data().catalogue();
+      txt(ctx, shortCat.duels + ' DUELS · ' + shortCat.duels + '/' + shortCat.duels + ' PROVEN WINNABLE', 640, 783, 20, CREAM, 'center', 800);
+      return;
+    }
     var cat = data().catalogue();
     ctx.fillStyle = TEAL_DARK;
     ctx.fillRect(0, 764, W, 36);
@@ -539,8 +569,9 @@
       line1 += '   THEN ' + thenSuit.name.toUpperCase() + ' ' + plan.then.lo +
         (plan.then.hi != null && plan.then.hi !== plan.then.lo ? '-' + plan.then.hi : '');
     }
+    line1 += ' · ROUND ' + (state.round || 1) + '/10';
     pill(ctx, cx, 192, w, 68, 'rgba(13,42,52,0.94)', GOLD);
-    txt(ctx, line1, cx, 180, 21, CREAM, 'center', 900);
+    txt(ctx, line1, cx, 180, 20, CREAM, 'center', 900);
     txt(ctx, plan.bait, cx, 208, 18, GOLD, 'center', 800);
   }
 
@@ -551,14 +582,14 @@
     ctx.moveTo(x1, y1);
     ctx.quadraticCurveTo(mx, my, x2, y2);
     ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 11;
+    ctx.lineWidth = 16;
     ctx.lineCap = 'round';
     ctx.stroke();
     var ang = Math.atan2(y2 - my, x2 - mx);
     poly(ctx, [
-      [x2 + Math.cos(ang) * 26, y2 + Math.sin(ang) * 26],
-      [x2 + Math.cos(ang + 2.5) * 24, y2 + Math.sin(ang + 2.5) * 24],
-      [x2 + Math.cos(ang - 2.5) * 24, y2 + Math.sin(ang - 2.5) * 24]
+      [x2 + Math.cos(ang) * 34, y2 + Math.sin(ang) * 34],
+      [x2 + Math.cos(ang + 2.5) * 30, y2 + Math.sin(ang + 2.5) * 30],
+      [x2 + Math.cos(ang - 2.5) * 30, y2 + Math.sin(ang - 2.5) * 30]
     ], GOLD);
   }
 
@@ -603,10 +634,9 @@
     /* rival's closed hand across the top */
     for (var i = 0; i < 5; i++) cardBack(ctx, 464 + i * 72, 76, 64, 88);
     intentPill(ctx, state, planning ? 580 : 640, planning ? 520 : 560);
-    pill(ctx, 640, 262, 220, 40, INK, GOLD);
-    txt(ctx, 'ROUND ' + (state.round || 1) + ' / 10', 640, 263, 22, CREAM, 'center', 900);
     /* held combo, kept cards fanned at the left of the table */
-    txt(ctx, 'HELD COMBO', 386, 318, 16, CREAM, 'center', 800);
+    pill(ctx, 382, 444, 150, 28, INK, GOLD);
+    txt(ctx, 'HELD COMBO', 382, 445, 16, CREAM, 'center', 800);
     var held = state.held || [];
     if (!held.length) drawCard(ctx, null, 318, 336, 64, 90, {});
     for (var h = 0; h < held.length; h++) {
@@ -615,18 +645,16 @@
     /* rival's face-up card and the card you threw away, sailing to them */
     var rivalCard = (state.rivalHand && state.rivalHand[0]) ||
       { suit: state.intent.suit, value: state.intent.lo, cost: 1, kind: '' };
-    drawCard(ctx, rivalCard, 548, 312, 96, 134, { label: 'RIVAL' });
+    drawCard(ctx, rivalCard, 532, 300, 108, 150, { label: 'RIVAL' });
     var thrown = (state.discardSailing && state.discardSailing[0]) || null;
-    drawCard(ctx, thrown, 700, 306, 104, 146,
-      { angle: -6 * Math.PI / 180, glow: !!thrown, label: 'THROWN AWAY' });
-    if (thrown) goldArrow(ctx, 812, 360, 968, 470);
-    pill(ctx, 640, 466, 380, 34, BURGUNDY, GOLD);
-    txt(ctx, 'YOUR DISCARD SAILS TO RIVAL', 640, 467, 17, CREAM, 'center', 900);
-    /* last event, one calm line above the buttons */
-    var log = state.log || [];
-    pill(ctx, 640, 506, 620, 30, 'rgba(13,42,52,0.88)', null);
-    txt(ctx, clip(log.length ? log[log.length - 1] : 'Pick a card, then play, throw, or hold it.', 64),
-      640, 507, 16, CREAM, 'center', 600);
+    if (thrown) poly(ctx, [[664, 458], [826, 458], [916, 504], [724, 504]], 'rgba(244,185,66,0.34)');
+    drawCard(ctx, thrown, 676, 278, 140, 192,
+      { angle: -0.12, glow: !!thrown, label: 'THROWN AWAY' });
+    if (thrown) goldArrow(ctx, 824, 350, 962, 472);
+    if (!planning) {
+      pill(ctx, 640, 492, 380, 34, BURGUNDY, GOLD);
+      txt(ctx, 'YOUR DISCARD SAILS TO RIVAL', 640, 493, 17, CREAM, 'center', 900);
+    }
     if (!planning) drawButtons(ctx, ui);
     drawHand(ctx, state, ui);
   }
@@ -640,53 +668,46 @@
   function planBlock(ctx, state, card, type, title, color, x, y, w) {
     var out = engine().preview(state, { type: type, cardId: card.id });
     var next = out.state || state;
-    fillRR(ctx, x, y, w, 104, 12, PAPER);
-    strokeRR(ctx, x, y, w, 104, 12, color, 3);
-    fillRR(ctx, x, y, w, 32, 12, color);
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y + 18, w, 14);
-    txt(ctx, title, x + w / 2, y + 17, 19, PAPER, 'center', 900);
     var dYou = (next.score || 0) - (state.score || 0);
     var dRival = (next.rivalScore || 0) - (state.rivalScore || 0);
-    txt(ctx, 'You ' + (state.score || 0) + '→' + (next.score || 0) + ' (+' + dYou + ')' +
-      '   Rival ' + (state.rivalScore || 0) + '→' + (next.rivalScore || 0) + ' (+' + dRival + ')',
-      x + w / 2, y + 50, 18, INK, 'center', 800);
-    txt(ctx, 'Life ' + (state.life || 0) + '→' + (next.life || 0) +
-      '   Rival life ' + (state.rivalLife || 0) + '→' + (next.rivalLife || 0),
-      x + w / 2, y + 72, 15, '#5c4a35', 'center', 700);
-    var events = [];
-    var moveType = type;
-    var eventLine = moveType === 'play'
-      ? ((next.score || 0) > (state.score || 0)
-        ? 'Trick won. Card sails to rival.' : 'Rival takes it. Card sails.')
-      : moveType === 'discard' ? 'Draw fresh. Card sails to rival.'
-      : moveType === 'hold' ? 'Held for combo. Rival +3.'
-      : 'No swing this turn.';
-    txt(ctx, eventLine, x + w / 2, y + 92, 14, '#5c4a35', 'center', 600);
+    var consequence = type === 'play'
+      ? ((next.score || 0) > (state.score || 0) ? 'Trick won' : 'Trick lost') +
+        ' · Rival life ' + (state.rivalLife || 0) + '→' + (next.rivalLife || 0)
+      : type === 'discard'
+        ? 'Draw fresh · Card to rival'
+        : 'Held combo · Rival +' + dRival;
+    fillRR(ctx, x, y, w, 104, 14, PAPER);
+    strokeRR(ctx, x, y, w, 104, 14, color, 3);
+    fillRR(ctx, x, y, w, 30, 14, color);
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y + 16, w, 14);
+    txt(ctx, title, x + w / 2, y + 16, 18, PAPER, 'center', 900);
+    txt(ctx, (state.score || 0) + '→' + (next.score || 0) + ' (+' + dYou +
+      ') · R ' + (state.rivalScore || 0) + '→' + (next.rivalScore || 0),
+      x + w / 2, y + 52, 15, INK, 'center', 800);
+    txt(ctx, consequence, x + w / 2, y + 80, 14, TEAL_DARK, 'center', 700);
   }
 
   function drawPlanPanel(ctx, state, ui) {
-    var x = 884;
-    var y = 76;
-    var w = 372;
-    shadow(ctx, x, y, w, 504, 18);
-    fillRR(ctx, x, y, w, 504, 18, CREAM);
-    strokeRR(ctx, x, y, w, 504, 18, GOLD_DARK, 4);
-    txt(ctx, 'NEXT MOVE', x + w / 2, y + 34, 32, INK, 'center', 900);
     var hand = state.hand || [];
     var card = hand[ui.selected] || hand[0] || null;
+    shadow(ctx, 292, 326, 696, 164, 20);
+    fillRR(ctx, 292, 326, 696, 164, 20, CREAM);
+    strokeRR(ctx, 292, 326, 696, 164, 20, GOLD_DARK, 4);
+    txt(ctx, 'NEXT MOVE', 316, 348, 20, TEAL_DARK, 'left', 900);
     if (!card) {
-      txt(ctx, 'Select a card to see its future.', x + w / 2, y + 120, 19, INK, 'center', 700);
+      txt(ctx, 'PICK A CARD', 640, 414, 30, INK, 'center', 900);
       return;
     }
-    drawCard(ctx, card, x + 28, y + 58, 72, 96, { glow: true });
     var suit = suitOf(card);
-    txt(ctx, suit.name.toUpperCase() + ' ' + card.value, x + 224, y + 84, 27, suit.dark || suit.color, 'center', 900);
-    txt(ctx, 'beats ' + suitName(suit.beats).toUpperCase() + ' · cost ' + card.cost,
-      x + 224, y + 116, 17, '#5c4a35', 'center', 700);
-    planBlock(ctx, state, card, 'play', 'PLAY IT', '#1e7a5c', x + 20, y + 166, w - 40);
-    planBlock(ctx, state, card, 'discard', 'THROW IT AWAY', BURGUNDY, x + 20, y + 280, w - 40);
-    planBlock(ctx, state, card, 'hold', 'HOLD COMBO', '#1d4e6e', x + 20, y + 394, w - 40);
+    txt(ctx, suit.name.toUpperCase() + ' ' + card.value, 640, 348, 27,
+      suit.dark || suit.color, 'center', 900);
+    txt(ctx, 'BEATS ' + suitName(suit.beats).toUpperCase() + ' · COST ' + card.cost,
+      964, 348, 16, BURGUNDY, 'right', 800);
+    seg(ctx, 316, 360, 964, 360, GOLD, 3);
+    planBlock(ctx, state, card, 'play', 'PLAY IT', '#1e7a5c', 312, 368, 208);
+    planBlock(ctx, state, card, 'discard', 'THROW IT AWAY', BURGUNDY, 536, 368, 208);
+    planBlock(ctx, state, card, 'hold', 'HOLD COMBO', '#1d4e6e', 760, 368, 208);
   }
 
   /* ---------- atlas ---------- */
@@ -764,16 +785,6 @@
       strokeRR(ctx, cx - s * 0.4, cy + s * 0.02, s * 0.8, s * 0.88, 11, GOLD_DARK, s * 0.07);
       circ(ctx, cx, cy + s * 0.34, s * 0.14, INK);
       seg(ctx, cx, cy + s * 0.34, cx, cy + s * 0.66, INK, s * 0.13);
-    } else if (kind === 'market') {
-      fillRR(ctx, cx - s * 0.8, cy, s * 1.6, s, 6, CREAM);
-      for (var i = 0; i < 4; i++) {
-        poly(ctx, [[cx - s * 0.9 + i * s * 0.45, cy], [cx - s * 0.45 + i * s * 0.45, cy],
-          [cx - s * 0.55 + i * s * 0.45, cy - s * 0.55], [cx - s * 0.8 + i * s * 0.45, cy - s * 0.55]],
-          i % 2 ? PAPER : BURGUNDY);
-      }
-      circ(ctx, cx - s * 0.4, cy + s * 0.55, s * 0.17, '#e4572e');
-      circ(ctx, cx, cy + s * 0.55, s * 0.17, GOLD);
-      circ(ctx, cx + s * 0.4, cy + s * 0.55, s * 0.17, '#2e7d4f');
     } else {
       /* wreck: a tilted hull and a broken mast */
       poly(ctx, [[cx - s * 0.95, cy + s * 0.45], [cx + s * 0.85, cy + s * 0.1],
@@ -786,7 +797,7 @@
 
   function portScene(ctx, port, index, x, y, selected, captains) {
     var w = 284;
-    var h = 118;
+    var h = 142;
     ctx.save();
     rr(ctx, x, y, w, h, 14);
     ctx.clip();
@@ -798,7 +809,7 @@
     ctx.fillRect(x, y + h * 0.62, w, h * 0.38);
     poly(ctx, [[x + 96, y + h * 0.62], [x + 188, y + h * 0.62], [x + 226, y + h], [x + 58, y + h]],
       'rgba(255,223,158,0.3)');
-    landmark(ctx, LANDMARKS[index % LANDMARKS.length], x + 92, y + 50, 42);
+    landmark(ctx, LANDMARKS[index % LANDMARKS.length], x + 142, y + 62, 50);
     poly(ctx, [[x, y + h], [x, y + h - 20], [x + w, y + h - 20], [x + w, y + h]], port.dock);
     ctx.restore();
     strokeRR(ctx, x, y, w, h, 14, selected ? GOLD : 'rgba(23,50,59,0.35)', selected ? 6 : 2);
@@ -811,33 +822,33 @@
     var port = portOf(state);
     ctx.fillStyle = '#0f3d4c';
     ctx.fillRect(0, 64, W, 700);
-    txt(ctx, 'BACKWATER DUEL', 640, 112, 54, CREAM, 'center', 900);
-    txt(ctx, cat.duels + ' DUELS', 640, 156, 34, GOLD, 'center', 900);
+    txt(ctx, 'BACKWATER DUEL', 640, 104, 54, CREAM, 'center', 900);
+    txt(ctx, cat.duels + ' DUELS', 640, 142, 34, GOLD, 'center', 900);
     txt(ctx, cat.ports + ' ports × ' + cat.captains + ' captains × ' + cat.stakes + ' stakes',
-      640, 190, 22, 'rgba(255,244,220,0.9)', 'center', 700);
-    shadow(ctx, 24, 218, 1232, 534, 20);
-    fillRR(ctx, 24, 218, 1232, 534, 20, CREAM);
-    strokeRR(ctx, 24, 218, 1232, 534, 20, GOLD_DARK, 4);
+      640, 172, 22, 'rgba(255,244,220,0.9)', 'center', 700);
+    shadow(ctx, 24, 198, 1232, 554, 20);
+    fillRR(ctx, 24, 198, 1232, 554, 20, CREAM);
+    strokeRR(ctx, 24, 198, 1232, 554, 20, GOLD_DARK, 4);
     var ports = data().PORTS;
     for (var i = 0; i < ports.length; i++) {
       var x = 40 + (i % 4) * 304;
-      var y = 226 + Math.floor(i / 4) * 132;
+      var y = 208 + Math.floor(i / 4) * 152;
       portScene(ctx, ports[i], i, x, y, ports[i] === port, cat.captains);
     }
     /* twelve captains, two calm columns */
     var caps = data().CAPTAINS;
     for (var c = 0; c < caps.length; c++) {
       var colX = c < 6 ? 64 : 664;
-      var rowY = 512 + (c % 6) * 30;
+      var rowY = 526 + (c % 6) * 28;
       circ(ctx, colX + 10, rowY, 10, caps[c].color);
       ring(ctx, colX + 10, rowY, 10, 'rgba(23,50,59,0.4)', 2);
       txt(ctx, caps[c].name, colX + 34, rowY, 19, INK, 'left', 800);
       txt(ctx, clip(caps[c].trait, 30), colX + 250, rowY, 16, '#5c4a35', 'left', 600);
     }
-    pill(ctx, 640, 722, 980, 40, TEAL_DARK, GOLD);
+    pill(ctx, 640, 714, 980, 40, TEAL_DARK, GOLD);
     txt(ctx, cat.ports + ' PORTS × ' + cat.captains + ' CAPTAINS × ' + cat.stakes + ' STAKES = ' +
       cat.duels + ' DUELS · ' + cat.cardKinds + ' CARD KINDS · ' +
-      cat.duels + '/' + cat.duels + ' PROVEN WINNABLE', 640, 723, 19, CREAM, 'center', 800);
+      cat.duels + '/' + cat.duels + ' PROVEN WINNABLE', 640, 715, 19, CREAM, 'center', 800);
   }
 
   /* ---------- result ---------- */
@@ -955,7 +966,7 @@
       drawDuelScene(ctx, state, ui, false);
     }
     drawBanner(ctx);
-    drawFooter(ctx);
+    drawFooter(ctx, view);
     if (ui.anim && ui.anim.card) {
       drawCard(ctx, ui.anim.card, ui.anim.x - 48, ui.anim.y - 67, 96, 134,
         { glow: true, angle: -0.08 });
